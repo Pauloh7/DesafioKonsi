@@ -81,6 +81,10 @@ docker run -p 8000:8000 konsi
 
 A imagem instala o Google Chrome. O CI monta a imagem e abre uma página com o Chrome dentro do container.
 
+## Licença
+
+O código está sob a [licença MIT](LICENSE).
+
 ## Autor
 
 [Paulo Henrique De Souza Gomes](https://www.linkedin.com/in/paulo-henrique-4a849139/)
