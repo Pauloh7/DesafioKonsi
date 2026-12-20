@@ -1,56 +1,72 @@
-import time
+import json
 import logging
-from seleniumwire import webdriver
+import time
+
+from selenium import webdriver
 from selenium.webdriver.common.by import By
 
 
 logger = logging.getLogger()
 
 
-def open_selenium(
-    path_selenium: str,
-    headless: bool = False,
-) -> webdriver.Chrome:
-    """Executa o Selenium e abre uma instancia de navegador
+def open_selenium(headless: bool = False) -> webdriver.Chrome:
+    """Abre uma instância do Chrome controlada pelo Selenium.
+
+    O chromedriver não fica no projeto: o Selenium Manager (Selenium 4.6 ou mais
+    novo) baixa o que combina com o Chrome instalado. O log de desempenho fica
+    ligado para que ``request_headers`` leia os cabeçalhos das requisições feitas
+    pela página.
 
     Args:
-        path_selenium (str): Caminho do chromedriver
-        headless (bolean): Determina se o Selenium abre ou não uma janela quando executado
+        headless (bool): Abre o navegador sem janela.
 
-    returns:
-        browser (webdriver.Chrome): Objeto webdriver  (janela do navegador)
+    Returns:
+        webdriver.Chrome: O navegador aberto.
     """
 
-    browser = None
+    chrome_options = webdriver.ChromeOptions()
+    chrome_options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
+
+    if headless:
+        chrome_options.add_argument("--headless=new")
+        chrome_options.add_argument("--no-sandbox")
+        chrome_options.add_argument("--disable-dev-shm-usage")
+        chrome_options.add_argument("--disable-gpu")
+        chrome_options.add_argument("--incognito")
 
     try:
-        chrome_options = webdriver.ChromeOptions()
-
-        if headless:
-            chrome_options.add_argument("enable-automation")
-            chrome_options.add_argument("--disable-infobars")
-            chrome_options.add_argument("--disable-browser-side-navigation")
-            chrome_options.add_argument("--disable-gpu")
-            chrome_options.add_argument("--headless")
-            chrome_options.add_argument("--no-sandbox")
-            chrome_options.add_argument("--disable-dev-shm-usage")
-            chrome_options.add_argument("--incognito")
-
-        browser = webdriver.Chrome(
-            chrome_options=chrome_options, executable_path=path_selenium
-        )
-        time.sleep(1)
-
+        return webdriver.Chrome(options=chrome_options)
     except Exception as e:
         logger.exception(e)
         raise
 
-    return browser
+
+def request_headers(browser: webdriver.Chrome, url: str) -> dict[str, str] | None:
+    """Devolve os cabeçalhos da última requisição da página para ``url``.
+
+    Lê os eventos ``Network.requestWillBeSent`` do log de desempenho do Chrome.
+    Os eventos lidos saem do log, então a chamada deve vir depois da requisição.
+
+    Args:
+        browser (webdriver.Chrome): Navegador aberto por ``open_selenium``.
+        url (str): URL exata da requisição.
+
+    Returns:
+        dict[str, str] | None: Os cabeçalhos, ou None se a página não fez a requisição.
+    """
+
+    cabecalhos = None
+    for entrada in browser.get_log("performance"):
+        mensagem = json.loads(entrada["message"])["message"]
+        if mensagem.get("method") != "Network.requestWillBeSent":
+            continue
+        requisicao = mensagem["params"]["request"]
+        if requisicao.get("url") == url:
+            cabecalhos = dict(requisicao.get("headers", {}))
+    return cabecalhos
 
 
-def find_element_by_xpath_with_click(
-    browser: webdriver.Chrome, element_xpath: str
-):
+def find_element_by_xpath_with_click(browser: webdriver.Chrome, element_xpath: str) -> None:
     """Simula clique do mouse em elemento da página com selenium
 
     Args:
@@ -62,7 +78,7 @@ def find_element_by_xpath_with_click(
     time.sleep(1)
 
 
-def send_keys_by_name(browser: webdriver.Chrome, element_name: str, value: str):
+def send_keys_by_name(browser: webdriver.Chrome, element_name: str, value: str) -> None:
     """Encontra elemento, envia e preenche com valor
 
     Args:

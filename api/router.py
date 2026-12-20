@@ -6,8 +6,10 @@ app = FastAPI()
 
 
 @app.post("/search_cpf/")
-async def search_cpf(cliente: schema.ClienteInput) -> dict:
+def search_cpf(cliente: schema.ClienteInput) -> dict:
     """Parte da api que recebe o post com dados do cliente e executa chamada para extração dos benefícios
+
+    A rota é síncrona porque o Selenium bloqueia: o FastAPI a roda numa thread, sem travar as outras requisições.
 
     Args:
         cliente (schema.ClienteInput): Json com dados do cliente
@@ -29,4 +31,4 @@ async def search_cpf(cliente: schema.ClienteInput) -> dict:
         return {"detalhes": "Não foram encontrados benefícios para o CPF informado."}
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail="Erro ao processar a requisição.")
+        raise HTTPException(status_code=500, detail="Erro ao processar a requisição.") from e
